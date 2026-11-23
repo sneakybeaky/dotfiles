@@ -66,6 +66,7 @@ stdenvNoCC.mkDerivation {
       jq
       coreutils
     ];
+    runtimeEnv.UPDATE_LIB = "${../../lib/update-lib.sh}";
     text = builtins.readFile ./update.sh;
   });
 

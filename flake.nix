@@ -58,6 +58,8 @@
       ...
     }@inputs:
     let
+      inherit (nixpkgs) lib;
+
       # Supported systems for your flake packages, shell, etc.
       systems = [
         "aarch64-linux"
@@ -68,7 +70,7 @@
       ];
       # This is a function that generates an attribute by calling a function you
       # pass to it, with each system as an argument
-      forAllSystems = nixpkgs.lib.genAttrs systems;
+      forAllSystems = lib.genAttrs systems;
 
       # An instantiated nixpkgs with unfree allowed. 'nixpkgs.config' from
       # modules/home-manager/nixpkgs.nix cannot apply to an already-built pkgs
@@ -82,6 +84,8 @@
           config.allowUnfree = true;
         };
 
+      claudePluginsFor = pkgs: pkgs.callPackage ./registry/claude-plugins { };
+
     in
     {
       # Your custom packages
@@ -90,8 +94,6 @@
       # Formatter for your nix files, available through 'nix fmt'
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
 
-      # Refresh the agent-skills source registry lock via
-      # 'nix run .#skills-sources-lock'.
       apps = forAllSystems (
         system:
         let
@@ -103,53 +105,38 @@
             # agent-skills-nix consumes; nixpkgs 26.05 still ships 0.4.x.
             npins = inputs.nixpkgs-unstable.legacyPackages.${system}.npins;
           };
+
+          # A '<name>-check' / '<name>-update' pair around one update script,
+          # so both share one source of truth for "what is the latest
+          # release". The check app only reports, exiting 1 when the pin is
+          # behind.
+          mkUpdateApps = name: updateScript: {
+            "${name}-check" = {
+              type = "app";
+              program = "${pkgs.writeShellScript "${name}-check" ''
+                exec ${updateScript} --check
+              ''}";
+            };
+            "${name}-update" = {
+              type = "app";
+              program = updateScript;
+            };
+          };
         in
         {
+          # Refresh the agent-skills source registry lock via
+          # 'nix run .#skills-sources-lock'.
           skills-sources-lock = {
             type = "app";
             program = "${sourceLockProgram}/bin/skills-sources-lock";
           };
-
-          # Both wrap the same script (one source of truth for "what is the
-          # latest release"); --check only reports, and exits 1 when a newer
-          # release exists.
-          sentry-check = {
-            type = "app";
-            program = "${pkgs.writeShellScript "sentry-check" ''
-              exec ${self.packages.${system}.sentry.updateScript} --check
-            ''}";
-          };
-          sentry-update = {
-            type = "app";
-            program = self.packages.${system}.sentry.updateScript;
-          };
-
-          # Same pattern for the pinned Herdr UI macOS release.
-          herdr-gpui-check = {
-            type = "app";
-            program = "${pkgs.writeShellScript "herdr-gpui-check" ''
-              exec ${self.packages.${system}.herdr-gpui.updateScript} --check
-            ''}";
-          };
-          herdr-gpui-update = {
-            type = "app";
-            program = self.packages.${system}.herdr-gpui.updateScript;
-          };
-
-          # Move the Claude Code plugins pinned in
-          # registry/claude-plugins/sources.json to their branch heads;
-          # claude-plugins-check only reports, exiting 1 when any is behind.
-          claude-plugins-check = {
-            type = "app";
-            program = "${pkgs.writeShellScript "claude-plugins-check" ''
-              exec ${(pkgs.callPackage ./registry/claude-plugins { }).updateScript} --check
-            ''}";
-          };
-          claude-plugins-update = {
-            type = "app";
-            program = (pkgs.callPackage ./registry/claude-plugins { }).updateScript;
-          };
         }
+        // mkUpdateApps "sentry" self.packages.${system}.sentry.updateScript
+        # The pinned Herdr UI macOS release.
+        // mkUpdateApps "herdr-gpui" self.packages.${system}.herdr-gpui.updateScript
+        # Moves the Claude Code plugins pinned in
+        # registry/claude-plugins/sources.json to their branch heads.
+        // mkUpdateApps "claude-plugins" (claudePluginsFor pkgs).updateScript
       );
 
       # Sandboxed checks, run via 'nix flake check'.
@@ -157,11 +144,13 @@
         system:
         let
           pkgs = pkgsFor system;
-        in
-        {
-          # Acceptance tests for the nono pack reconcile logic (no network).
-          nono-reconcile =
-            pkgs.runCommand "nono-reconcile-test"
+
+          # Runs a no-network shell test suite. The suite is copied to the
+          # store on its own, so the updaters it drives can't reach
+          # lib/update-lib.sh by relative path; hand it over explicitly.
+          mkScriptTest =
+            name: script:
+            pkgs.runCommand "${name}-test"
               {
                 nativeBuildInputs = [
                   pkgs.bash
@@ -169,112 +158,85 @@
                   pkgs.coreutils
                   pkgs.gnugrep
                 ];
+                UPDATE_LIB = ./lib/update-lib.sh;
               }
               ''
-                bash ${./modules/home-manager/nono}/tests/reconcile_test.sh
+                bash ${script}
                 touch "$out"
               '';
 
-          # Acceptance tests for the sentry release updater (no network).
-          sentry-update =
-            pkgs.runCommand "sentry-update-test"
+          # Asserts that 'getVersion', run with the package on PATH and a
+          # writable HOME, prints the version the derivation pins. 'extraCheck'
+          # runs afterwards.
+          mkVersionCheck =
+            name:
+            {
+              package,
+              getVersion,
+              extraInputs ? [ ],
+              extraCheck ? "",
+            }:
+            pkgs.runCommand "${name}-version-test"
               {
-                nativeBuildInputs = [
-                  pkgs.bash
-                  pkgs.jq
-                  pkgs.coreutils
-                ];
+                nativeBuildInputs = [ package ] ++ extraInputs;
               }
               ''
-                bash ${./pkgs/sentry}/tests/update_test.sh
-                touch "$out"
-              '';
-
-          # Acceptance tests for the herdr-gpui release updater (no network).
-          herdr-gpui-update =
-            pkgs.runCommand "herdr-gpui-update-test"
-              {
-                nativeBuildInputs = [
-                  pkgs.bash
-                  pkgs.jq
-                  pkgs.coreutils
-                  pkgs.gnugrep
-                ];
-              }
-              ''
-                bash ${./pkgs/herdr-gpui}/tests/update_test.sh
-                touch "$out"
-              '';
-
-          # Acceptance tests for the Claude Code plugin pin updater (no network).
-          claude-plugins-update =
-            pkgs.runCommand "claude-plugins-update-test"
-              {
-                nativeBuildInputs = [
-                  pkgs.bash
-                  pkgs.jq
-                  pkgs.coreutils
-                  pkgs.gnugrep
-                ];
-              }
-              ''
-                bash ${./registry/claude-plugins}/tests/update_test.sh
-                touch "$out"
-              '';
-
-          # The packaged sentry CLI must actually run on this system and report
-          # the version the derivation pins.
-          sentry =
-            let
-              sentry = self.packages.${system}.sentry;
-            in
-            pkgs.runCommand "sentry-version-test"
-              {
-                nativeBuildInputs = [ sentry ];
-              }
-              ''
-                # The bundled runtime expects a writable HOME.
                 export HOME="$(mktemp -d)"
-                got="$(sentry --version)"
-                want="${sentry.version}"
+                got="$(${getVersion})"
+                want="${package.version}"
                 if [ "$got" != "$want" ]; then
-                  echo "sentry reported the wrong version" >&2
+                  echo "${name} has the wrong version" >&2
                   echo "  want: $want" >&2
                   echo "  got:  $got" >&2
                   exit 1
                 fi
+                ${extraCheck}
                 touch "$out"
               '';
+        in
+        {
+          # Acceptance tests for the nono pack reconcile logic.
+          nono-reconcile = mkScriptTest "nono-reconcile" "${./modules/home-manager/nono}/tests/reconcile_test.sh";
+
+          # Acceptance tests for the pin updaters.
+          sentry-update = mkScriptTest "sentry-update" "${./pkgs/sentry}/tests/update_test.sh";
+          herdr-gpui-update = mkScriptTest "herdr-gpui-update" "${./pkgs/herdr-gpui}/tests/update_test.sh";
+          claude-plugins-update = mkScriptTest "claude-plugins-update" "${./registry/claude-plugins}/tests/update_test.sh";
+
+          # The tests above run update.sh straight from the source tree, so
+          # also build the wrapped scripts (writeShellApplication shellchecks
+          # each one) and lint the library they source, which those checks
+          # skip.
+          update-scripts =
+            pkgs.runCommand "update-scripts-test" { nativeBuildInputs = [ pkgs.shellcheck ]; }
+              ''
+                shellcheck --shell=bash ${./lib/update-lib.sh}
+                : ${self.packages.${system}.sentry.updateScript}
+                : ${self.packages.${system}.herdr-gpui.updateScript}
+                : ${(claudePluginsFor pkgs).updateScript}
+                touch "$out"
+              '';
+
+          # The packaged sentry CLI must actually run on this system.
+          sentry = mkVersionCheck "sentry" {
+            package = self.packages.${system}.sentry;
+            getVersion = "sentry --version";
+          };
         }
         # The pinned macOS bundle must be the release the derivation claims, and
         # its executable must start from the wrapper (--help exits without
         # launching the GUI).
-        // nixpkgs.lib.optionalAttrs (nixpkgs.lib.hasSuffix "-darwin" system) {
+        // lib.optionalAttrs (lib.hasSuffix "-darwin" system) {
           herdr-gpui =
             let
               herdr-gpui = self.packages.${system}.herdr-gpui;
             in
-            pkgs.runCommand "herdr-gpui-version-test"
-              {
-                nativeBuildInputs = [
-                  herdr-gpui
-                  pkgs.gnugrep
-                ];
-              }
-              ''
-                export HOME="$(mktemp -d)"
-                plist=${herdr-gpui}/Applications/Sheprd.app/Contents/Info.plist
-                got="$(grep -A1 CFBundleShortVersionString "$plist" | grep -o '[0-9][0-9.]*')"
-                want="${herdr-gpui.version}"
-                if [ "$got" != "$want" ]; then
-                  echo "Sheprd.app has the wrong version" >&2
-                  echo "  want: $want" >&2
-                  echo "  got:  $got" >&2
-                  exit 1
-                fi
-                herdr-gpui --help >/dev/null
-                touch "$out"
-              '';
+            mkVersionCheck "herdr-gpui" {
+              package = herdr-gpui;
+              extraInputs = [ pkgs.gnugrep ];
+              getVersion = "grep -A1 CFBundleShortVersionString ${herdr-gpui}/Applications/Sheprd.app/Contents/Info.plist | grep -o '[0-9][0-9.]*'";
+              extraCheck = "herdr-gpui --help >/dev/null";
+            };
         }
       );
 

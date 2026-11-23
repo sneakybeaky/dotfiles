@@ -18,27 +18,14 @@
 
 set -euo pipefail
 
+# shellcheck source=/dev/null
+source "${UPDATE_LIB:-$(dirname "${BASH_SOURCE[0]}")/../../lib/update-lib.sh}"
+
 check_only=false
-case "${1:-}" in
-  --check) check_only=true ;;
-  --help | -h)
-    sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
-    exit 0
-    ;;
-  "") ;;
-  *)
-    echo "update.sh: unknown argument '$1' (expected --check)" >&2
-    exit 2
-    ;;
-esac
+update_parse_args "$@"
 
 sources="${CLAUDE_PLUGINS_SOURCES_JSON:-registry/claude-plugins/sources.json}"
-
-if [ ! -f "$sources" ]; then
-  echo "update.sh: no pin at '$sources'" >&2
-  echo "  run from the repository root, or set CLAUDE_PLUGINS_SOURCES_JSON" >&2
-  exit 1
-fi
+update_require_sources "$sources" CLAUDE_PLUGINS_SOURCES_JSON
 
 updated="$(cat "$sources")"
 behind=0
@@ -73,13 +60,7 @@ while IFS= read -r name; do
     nix --extra-experimental-features 'nix-command flakes' \
       flake prefetch --json "github:$owner/$repo/$latest" | jq -r '.hash'
   )"
-
-  if [ -z "$hash" ] || [ "$hash" = "null" ]; then
-    echo "failed" >&2
-    echo "update.sh: no hash for github:$owner/$repo/$latest" >&2
-    exit 1
-  fi
-  echo "$hash"
+  update_require_hash "$hash" "github:$owner/$repo/$latest"
 
   updated="$(printf '%s' "$updated" | jq --arg n "$name" --arg r "$latest" --arg h "$hash" \
     '.[$n].rev = $r | .[$n].hash = $h')"
@@ -97,8 +78,6 @@ if [ "$behind" -eq 0 ]; then
   exit 0
 fi
 
-tmp="$(mktemp)"
-printf '%s\n' "$updated" >"$tmp"
-mv "$tmp" "$sources"
+update_write_json "$sources" "$updated"
 
 echo "updated $sources"

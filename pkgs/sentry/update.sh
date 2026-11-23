@@ -22,48 +22,18 @@
 
 set -euo pipefail
 
+# shellcheck source=/dev/null
+source "${UPDATE_LIB:-$(dirname "${BASH_SOURCE[0]}")/../../lib/update-lib.sh}"
+
 check_only=false
-case "${1:-}" in
-  --check) check_only=true ;;
-  --help | -h)
-    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
-    exit 0
-    ;;
-  "") ;;
-  *)
-    echo "update.sh: unknown argument '$1' (expected --check)" >&2
-    exit 2
-    ;;
-esac
+update_parse_args "$@"
 
 sources="${SENTRY_SOURCES_JSON:-pkgs/sentry/sources.json}"
-
-if [ ! -f "$sources" ]; then
-  echo "update.sh: no pin at '$sources'" >&2
-  echo "  run from the repository root, or set SENTRY_SOURCES_JSON" >&2
-  exit 1
-fi
+update_require_sources "$sources" SENTRY_SOURCES_JSON
 
 repo="$(jq -r '.repo' "$sources")"
 pinned="$(jq -r '.version' "$sources")"
-
-# GitHub's "latest" excludes drafts and prereleases, which is what we want.
-auth=()
-if [ -n "${GITHUB_TOKEN:-}" ]; then
-  auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
-fi
-
-latest="$(
-  curl -fsSL "${auth[@]}" \
-    -H "Accept: application/vnd.github+json" \
-    "https://api.github.com/repos/$repo/releases/latest" | jq -r '.tag_name'
-)"
-latest="${latest#v}"
-
-if [ -z "$latest" ] || [ "$latest" = "null" ]; then
-  echo "update.sh: could not determine the latest $repo release" >&2
-  exit 1
-fi
+latest="$(update_github_latest_release "$repo")"
 
 if [ "$latest" = "$pinned" ]; then
   echo "sentry is up to date ($pinned)"
@@ -87,21 +57,13 @@ while IFS= read -r system; do
   url="https://github.com/$repo/releases/download/$latest/$asset"
 
   printf '  %-16s %s ... ' "$system" "$asset"
-  hash="$(nix store prefetch-file --json --hash-type sha256 "$url" | jq -r '.hash')"
-
-  if [ -z "$hash" ] || [ "$hash" = "null" ]; then
-    echo "failed" >&2
-    echo "update.sh: no hash for $url" >&2
-    exit 1
-  fi
-  echo "$hash"
+  hash="$(update_prefetch_url "$url")"
+  update_require_hash "$hash" "$url"
 
   updated="$(printf '%s' "$updated" | jq --arg s "$system" --arg h "$hash" \
     '.platforms[$s].hash = $h')"
 done < <(jq -r '.platforms | keys[]' "$sources")
 
-tmp="$(mktemp)"
-printf '%s\n' "$updated" >"$tmp"
-mv "$tmp" "$sources"
+update_write_json "$sources" "$updated"
 
 echo "updated $sources to $latest"

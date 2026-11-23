@@ -175,11 +175,30 @@ missing_branch_fails() {
   echo "ok: missing-branch-fails"
 }
 
+# Case 7: --help prints the whole header comment, through its last line, and
+# none of the code after it.
+help_prints_full_header() {
+  local work
+  work="$(setup_case "$OLD_A" "$OLD_B")"
+
+  run_update "$work" --help
+  [ "$rc" -eq 0 ] || fail "[help] expected exit 0, got $rc:\n$(cat "$work/out.txt")"
+  grep -q "to the current directory)" "$work/out.txt" \
+    || fail "[help] header was cut short:\n$(cat "$work/out.txt")"
+  if grep -q "set -euo pipefail" "$work/out.txt"; then
+    fail "[help] printed past the header:\n$(cat "$work/out.txt")"
+  fi
+
+  rm -rf "$work"
+  echo "ok: help-prints-full-header"
+}
+
 up_to_date_writes_nothing
 check_reports_available_update
 check_is_quiet_when_current
 update_rewrites_only_stale_plugins
 prefetch_failure_leaves_pin_untouched
 missing_branch_fails
+help_prints_full_header
 
 echo "ALL TESTS PASSED"
