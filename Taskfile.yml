@@ -80,9 +80,74 @@ tasks:
         sh: nix eval --raw --impure --expr builtins.currentSystem
 
   changed:
-    desc: Show what changed with last update
+    desc: Show what changed in flake.lock since the last commit
     cmds:
-      - home-manager generations | head -n 2 | cut -d' ' -f 7 | tail -r | xargs   nix store diff-closures
+      - cmd: |
+          set -euo pipefail
+          attr='.#homeConfigurations."{{.USERNAME}}@{{.HOSTNAME}}".activationPackage'
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          new_lock="$work/flake.lock.new"
+          cp flake.lock "$new_lock"
+          # Build against the lock as it was at HEAD, then restore the updated
+          # lock and build again. diff-closures then reports the package-level
+          # changes introduced by the flake.lock update, independent of when
+          # this machine last ran home-manager.
+          restore() { cp -f "$new_lock" flake.lock; }
+          git show HEAD:flake.lock > flake.lock
+          old=$(nix build "$attr" --no-update-lock-file --no-link --print-out-paths) || { restore; exit 1; }
+          restore
+          new=$(nix build "$attr" --no-update-lock-file --no-link --print-out-paths) || exit 1
+          nix store diff-closures "$old" "$new"
+        silent: true
+
+  commit-msg:
+    desc: Print a commit message summarising the flake.lock update
+    cmds:
+      - cmd: |
+          set -euo pipefail
+          attr='.#homeConfigurations."{{.USERNAME}}@{{.HOSTNAME}}".activationPackage'
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          new_lock="$work/flake.lock.new"
+          cp flake.lock "$new_lock"
+          restore() { cp -f "$new_lock" flake.lock; }
+
+          # Inputs that changed between HEAD and the working tree, as
+          # "<name>: <short-old> -> <short-new>" lines.
+          git show HEAD:flake.lock > "$work/old.lock"
+          input_diff=$(jq -S -r --slurpfile old "$work/old.lock" --slurpfile new "$new_lock" '
+            ($old[0].nodes) as $o | ($new[0].nodes) as $n
+            | ($n | keys) as $keys
+            | $keys[] | select($n[.] and $o[.])
+            | select(($n[.].locked.rev // null) != ($o[.].locked.rev // null))
+            | "\(.): \($o[.].locked.rev[0:7]) -> \($n[.].locked.rev[0:7])"
+          ' "$new_lock" || true)
+
+          # Package-level diff for this host's activation package.
+          git show HEAD:flake.lock > flake.lock
+          old=$(nix build "$attr" --no-update-lock-file --no-link --print-out-paths) || { restore; exit 1; }
+          restore
+          new=$(nix build "$attr" --no-update-lock-file --no-link --print-out-paths) || exit 1
+          pkg_diff=$(nix store diff-closures "$old" "$new" | sed -n 's/^  /- /p' || true)
+
+          # Compose the message.
+          if [ -n "$input_diff" ]; then
+            subject="flake.lock: bump $(echo "$input_diff" | cut -d: -f1 | paste -sd, -)"
+          else
+            subject="flake.lock: update"
+          fi
+
+          body=""
+          [ -n "$input_diff" ] && body="$body$input_diff\n\n"
+          if [ -n "$pkg_diff" ]; then
+            body="${body}Package changes on {{.USERNAME}}@{{.HOSTNAME}}:\n$pkg_diff"
+          else
+            body="${body}No package changes on {{.USERNAME}}@{{.HOSTNAME}}; only flake input revisions bumped."
+          fi
+
+          printf '%s\n\n%s\n' "$subject" "$(printf '%b' "$body" | sed -e '/./,$!d')"
+        silent: true
 
   deps:
     desc: Show flake input versions (locked revisions, dates, and nixpkgs release strings)
