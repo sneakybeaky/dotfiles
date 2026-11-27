@@ -122,11 +122,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1795710939,
-        "narHash": "sha256-jwWDtfYCKzJiy4lvs38SZKiVVB3i12Dcl/OXpzvrS5o=",
+        "lastModified": 1795768305,
+        "narHash": "sha256-Y0kl3/6qTRDF8pjfNFMMrK3iI27BBa4JZ0E1Bri2APs=",
         "owner": "penso",
         "repo": "herdr-gpui",
-        "rev": "2a4444a0d476496217aff67f92a4f179039d5444",
+        "rev": "22ed3961a453db80878b7cbd8cbc377fc2730dd5",
         "type": "github"
       },
       "original": {
@@ -165,11 +165,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1795702923,
-        "narHash": "sha256-OvSz3gO7ualG+RziLMyiKecxfkqVlt43YUzAbh/+UwU=",
+        "lastModified": 1795764997,
+        "narHash": "sha256-dkX4GGtumxtSOcdwTsS6Dy5LyPv9Nx6Ya6yRx1i3y1o=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "9e137fb04294426cdd3a8f97d5a6835c9124e13f",
+        "rev": "ccf868b7a2a8de6713c0a572885657739a448cf0",
         "type": "github"
       },
       "original": {
