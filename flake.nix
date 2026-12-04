@@ -43,6 +43,12 @@
     herdr-gpui.url = "github:penso/herdr-gpui";
     herdr-gpui.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
+    # Rex terminal multiplexer (official prebuilt flake, stable channel). The
+    # channel URL serves the newest release; flake.lock pins the exact one.
+    # Upstream tracks unstable, so follow ours rather than stable.
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+    rex.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
     # Agent Skills
     # Skill repositories are managed via the source registry
     # (registry/sources/*.nix + registry/sources.lock.json) rather than as

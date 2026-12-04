@@ -20,6 +20,9 @@
     fonts = import ./fonts.nix;
     fnox = import ./fnox.nix;
     ai-skills = import ./ai-skills.nix;
+    onepassword-ssh = import ./1password-ssh.nix;
+    ssh = import ./ssh.nix;
+    rex = import ./rex.nix;
   };
 
   # Host-specific modules, imported explicitly by the relevant entrypoint.
