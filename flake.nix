@@ -49,6 +49,12 @@
     rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
     rex.inputs.nixpkgs.follows = "nixpkgs-unstable";
 
+    # mise from upstream's own flake, pinned to a release tag (bump the tag to
+    # upgrade). nixpkgs lags upstream releases, and newer releases carry the
+    # GitHub release-attestation fixes. Built from source: no binary cache.
+    mise.url = "github:jdx/mise/v2026.12.6";
+    mise.inputs.nixpkgs.follows = "nixpkgs-unstable";
+
     # Agent Skills
     # Skill repositories are managed via the source registry
     # (registry/sources/*.nix + registry/sources.lock.json) rather than as

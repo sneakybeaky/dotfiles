@@ -6,9 +6,10 @@
   ...
 }:
 let
-  # Single source of truth for the mise package used below.
-  # Swap to `pkgs.mise` to use the pinned version from the pinned-mise overlay.
-  misePackage = pkgs.unstablePkgs.mise;
+  # Single source of truth for the mise package used below: upstream's flake,
+  # pinned to a release tag in flake.nix. Swap to `pkgs.unstablePkgs.mise` for
+  # the cached nixpkgs build.
+  misePackage = inputs.mise.packages.${pkgs.stdenv.hostPlatform.system}.mise;
 in
 {
   imports = [
