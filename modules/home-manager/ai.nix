@@ -67,6 +67,7 @@ in
     pkgs.llm-agents.ccusage
     pkgs.llm-agents.agent-browser
     pkgs.llm-agents.skills
+    pkgs.llm-agents.crit
     pkgs.llm-agents.herdr
     pkgs.llm-agents.herdr-app
     herdr-gpui
