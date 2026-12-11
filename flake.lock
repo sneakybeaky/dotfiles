@@ -8,11 +8,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796740109,
-        "narHash": "sha256-vAxs+uFWICMYLGyjBudH3Nr4EviIOOxvpyJz46LeveQ=",
+        "lastModified": 1796946355,
+        "narHash": "sha256-kNQgMCNTJ7rwSsC3F9JNDMPJQC99eYM2ouG7Ik65uoA=",
         "owner": "1Password",
         "repo": "shell-plugins",
-        "rev": "d652beddeb9f472acb1adb8d5250f5eafaf6f1d6",
+        "rev": "7c90e69a1b250065bb1dbd5958793e4fba924506",
         "type": "github"
       },
       "original": {
@@ -135,11 +135,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796890633,
-        "narHash": "sha256-kqE4v5o8GQVClONZ34oDQIraHIZrHUagtQxqPfGyCD4=",
+        "lastModified": 1796975050,
+        "narHash": "sha256-VB/mxodfiC/siLARGaiqrcM76oIt86nSXG5lrbvtX64=",
         "owner": "penso",
         "repo": "herdr-gpui",
-        "rev": "44a182aca64a107d5763cc3e6d20f8df9b3af1d8",
+        "rev": "5d730f826c04c6f00216c54c3de9b24dfd15f2a4",
         "type": "github"
       },
       "original": {
@@ -177,11 +177,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1796892309,
-        "narHash": "sha256-wXvZDH4OY4dFYOuGhD0nlzorXDypJL15cLWxl8DyA7U=",
+        "lastModified": 1796983949,
+        "narHash": "sha256-rAuOgRKrgR1OBGJPrLU024cN81/igrq0IwH1mFNE6eU=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "e641f80b4ed274d2eafaadef87d9fa8590edd6a0",
+        "rev": "84b87906204873b30028e5a8259005ed1eda8936",
         "type": "github"
       },
       "original": {
