@@ -263,13 +263,13 @@
       homeConfigurations =
         let
 
-          # Build a standalone home-manager configuration for an aarch64-darwin
-          # host from a single entrypoint module.
+          # Build a standalone home-manager configuration for a host of the
+          # given system from a single entrypoint module.
           mkHome =
-            module:
+            system: module:
             home-manager.lib.homeManagerConfiguration {
               # Home-manager requires 'pkgs' instance
-              pkgs = pkgsFor "aarch64-darwin";
+              pkgs = pkgsFor system;
               extraSpecialArgs = {
                 inherit inputs;
               };
@@ -278,9 +278,10 @@
 
         in
         {
-          "jon@Jons-MacBook-Pro-72.local" = mkHome ./home-manager/home.nix;
-          "jon@Jons-M1-MacBook-Pro.local" = mkHome ./home-manager/home.nix;
-          "jon.barber@C4GV140CC2" = mkHome ./home-manager/work.nix;
+          "jon@Jons-MacBook-Pro-72.local" = mkHome "aarch64-darwin" ./home-manager/home.nix;
+          "jon@Jons-M1-MacBook-Pro.local" = mkHome "aarch64-darwin" ./home-manager/home.nix;
+          "jon.barber@C4GV140CC2" = mkHome "aarch64-darwin" ./home-manager/work.nix;
+          "jon@tengu" = mkHome "x86_64-linux" ./home-manager/tengu.nix;
         };
     };
 }
