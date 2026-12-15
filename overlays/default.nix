@@ -52,6 +52,22 @@ in
     unstablePkgs = import inputs.nixpkgs-unstable {
       system = final.stdenv.hostPlatform.system;
       config.allowUnfree = true;
+      overlays = [
+        # flyctl's checkPhase runs TestVersionWithoutHostname, which shells out
+        # to macOS `sandbox-exec`. That syscall is blocked inside the Nix build
+        # sandbox ("sandbox_apply: Operation not permitted"), so skip just that
+        # test on darwin rather than disabling the whole suite.
+        (_final: prev:
+          if prev.stdenv.hostPlatform.isDarwin then
+            {
+              flyctl = prev.flyctl.overrideAttrs {
+                checkFlags = [ "-skip" "TestVersionWithoutHostname" ];
+              };
+            }
+          else
+            { }
+        )
+      ];
     };
   };
 

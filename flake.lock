@@ -135,11 +135,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797241531,
-        "narHash": "sha256-iHMxvQFXjMv/N2WX9e99cPuBYOYx27PDzZyt/aw3DaM=",
+        "lastModified": 1797319441,
+        "narHash": "sha256-qt3TGah3TcjkASqLvV3w0BC14pcL1RxeQLTRVfCmr1E=",
         "owner": "penso",
         "repo": "herdr-gpui",
-        "rev": "e7a872214f3ab3d4a634e83d72cc089484b4b8e4",
+        "rev": "c41c0d77be3b47bfe19e7347099f596023f7da43",
         "type": "github"
       },
       "original": {
@@ -262,11 +262,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1796961681,
-        "narHash": "sha256-qKfKNbrQdLlr6oLhAnLBy0DauTxLahtUDAolnDLX+2s=",
+        "lastModified": 1797130576,
+        "narHash": "sha256-VF1GXjoHL7E8uEAtH7E1kifVnG+5x0iG4a144mY6tYk=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "d80303f81960ce9fb2a936d5346dc2d84b847b6f",
+        "rev": "5a607ee6fd01420237a0a0158d684219b2244c5f",
         "type": "github"
       },
       "original": {
