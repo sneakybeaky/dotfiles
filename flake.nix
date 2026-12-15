@@ -37,12 +37,6 @@
     dagger.url = "github:dagger/nix";
     dagger.inputs.nixpkgs.follows = "nixpkgs";
 
-    # Herdr UI. Upstream's flake only builds Linux, so it is used on Linux hosts
-    # only; macOS installs the release bundle from pkgs/herdr-gpui instead.
-    # Upstream tracks unstable, so follow ours rather than stable.
-    herdr-gpui.url = "github:penso/herdr-gpui";
-    herdr-gpui.inputs.nixpkgs.follows = "nixpkgs-unstable";
-
     # Rex terminal multiplexer (official prebuilt flake, stable channel). The
     # channel URL serves the newest release; flake.lock pins the exact one.
     # Upstream tracks unstable, so follow ours rather than stable.
@@ -144,8 +138,6 @@
           };
         }
         // mkUpdateApps "sentry" self.packages.${system}.sentry.updateScript
-        # The pinned Herdr UI macOS release.
-        // mkUpdateApps "herdr-gpui" self.packages.${system}.herdr-gpui.updateScript
         # Moves the Claude Code plugins pinned in
         # registry/claude-plugins/sources.json to their branch heads.
         // mkUpdateApps "claude-plugins" (claudePluginsFor pkgs).updateScript
@@ -212,7 +204,6 @@
 
           # Acceptance tests for the pin updaters.
           sentry-update = mkScriptTest "sentry-update" "${./pkgs/sentry}/tests/update_test.sh";
-          herdr-gpui-update = mkScriptTest "herdr-gpui-update" "${./pkgs/herdr-gpui}/tests/update_test.sh";
           claude-plugins-update = mkScriptTest "claude-plugins-update" "${./registry/claude-plugins}/tests/update_test.sh";
 
           # The tests above run update.sh straight from the source tree, so
@@ -224,7 +215,6 @@
               ''
                 shellcheck --shell=bash ${./lib/update-lib.sh}
                 : ${self.packages.${system}.sentry.updateScript}
-                : ${self.packages.${system}.herdr-gpui.updateScript}
                 : ${(claudePluginsFor pkgs).updateScript}
                 touch "$out"
               '';
@@ -234,21 +224,6 @@
             package = self.packages.${system}.sentry;
             getVersion = "sentry --version";
           };
-        }
-        # The pinned macOS bundle must be the release the derivation claims, and
-        # its executable must start from the wrapper (--help exits without
-        # launching the GUI).
-        // lib.optionalAttrs (lib.hasSuffix "-darwin" system) {
-          herdr-gpui =
-            let
-              herdr-gpui = self.packages.${system}.herdr-gpui;
-            in
-            mkVersionCheck "herdr-gpui" {
-              package = herdr-gpui;
-              extraInputs = [ pkgs.gnugrep ];
-              getVersion = "grep -A1 CFBundleShortVersionString ${herdr-gpui}/Applications/Sheprd.app/Contents/Info.plist | grep -o '[0-9][0-9.]*'";
-              extraCheck = "herdr-gpui --help >/dev/null";
-            };
         }
       );
 

@@ -55,8 +55,8 @@ These steps are for Linux, the default. macOS needs a few changes, listed under
    After the first apply, go-task and home-manager are installed, so plain
    `task apply` works.
 6. If home-manager prints a one-off `sudo` command for GPU drivers during
-   activation, run it. Nix-built GUI apps such as Zed and Herdr UI need it to
-   find the system's graphics drivers.
+   activation, run it. Nix-built GUI apps such as Zed need it to find the
+   system's graphics drivers.
 7. In 1Password, turn on Settings > Developer > "Use the SSH agent", so that
    `~/.1password/agent.sock` exists. ssh uses it for every host (see
    `modules/home-manager/1password-ssh.nix`).
@@ -71,8 +71,6 @@ These steps are for Linux, the default. macOS needs a few changes, listed under
 - The Rex server runs as a systemd user service (`services.rex.enable`). It
   starts at login and stops at logout. To keep it running while you're logged
   out, run `loginctl enable-linger "$USER"` once.
-- Herdr UI comes from the `herdr-gpui` flake input, not from the pinned macOS
-  bundle in `pkgs/herdr-gpui`.
 - Apple's `container` is only installed on macOS.
 
 ### macOS
@@ -82,7 +80,6 @@ These steps are for Linux, the default. macOS needs a few changes, listed under
   turn on "Use the SSH agent".
 - The Rex for Mac app runs the Rex server, so `services.rex` stays off. Install
   the app from https://www.superlogical.com/rex/docs/installation.
-- Herdr UI is installed from the pinned release bundle in `pkgs/herdr-gpui`.
 - The hostname that `task` uses is the output of `hostname`, which often ends in
   `.local` on macOS. Name the configuration to match.
 
@@ -108,8 +105,6 @@ Managed with [go-task](https://taskfile.dev); run `task` to list them.
 | `task update-skills` | Refresh agent skill revisions in the source registry lock |
 | `task sentry-check` | Check for a newer sentry CLI release (exits 1 if one exists) |
 | `task sentry-update` | Pin `pkgs/sentry` to the latest sentry CLI release |
-| `task herdr-gpui-check` | Check for a newer Herdr UI release (exits 1 if one exists) |
-| `task herdr-gpui-update` | Pin `pkgs/herdr-gpui` to the latest Herdr UI release |
 | `task changed` | Show what changed with the last update |
 | `task deps` | Show flake input versions (revisions, dates, nixpkgs release) |
 | `task cache-check` | Show which packages are missing from binary caches |
@@ -136,9 +131,3 @@ file by hand.
 The pin is also exposed as `passthru.updateScript`, the nixpkgs convention, so
 `nix-update -F -u sentry` drives the same script.
 
-`pkgs/herdr-gpui` works the same way (`task herdr-gpui-check`,
-`task herdr-gpui-update`) and pins the signed macOS universal `Sheprd.app`
-(formerly Herdr UI) from the `sheprd-labs/sheprd` GitHub release. Upstream's flake only builds Linux, so Linux hosts get
-Herdr UI from the `herdr-gpui` flake input instead (see
-`modules/home-manager/ai.nix`). The app's in-app updater cannot replace a copy
-in the read-only Nix store; update through the pin.

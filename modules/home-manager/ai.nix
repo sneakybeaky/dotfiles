@@ -13,14 +13,6 @@ let
   # `task claude-plugins-update`.
   claudePlugins = (pkgs.callPackage ../../registry/claude-plugins { }).plugins;
 
-  # Herdr UI, the GUI client for herdr. Upstream's flake only builds Linux, so
-  # macOS uses the pinned signed release bundle from pkgs/herdr-gpui (refresh
-  # with `task herdr-gpui-update`).
-  herdr-gpui =
-    if pkgs.stdenv.hostPlatform.isDarwin then
-      pkgs.herdr-gpui
-    else
-      inputs.herdr-gpui.packages.${pkgs.stdenv.hostPlatform.system}.default;
 in
 
 {
@@ -70,7 +62,6 @@ in
     pkgs.llm-agents.crit
     pkgs.llm-agents.herdr
     pkgs.llm-agents.herdr-app
-    herdr-gpui
   ];
 
 }
