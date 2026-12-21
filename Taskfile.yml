@@ -29,7 +29,6 @@ tasks:
   update:
     desc: Update packages
     cmds:
-      - task: sentry-update
       - task: claude-plugins-update
       - nix flake update
       - task: apply
@@ -49,20 +48,6 @@ tasks:
     desc: Pin Claude Code plugins in registry/claude-plugins to their latest commits
     cmds:
       - nix run .#claude-plugins-update
-
-  sentry-check:
-    desc: Check whether a newer sentry CLI release exists (exits 1 if so)
-    cmds:
-      - nix run .#sentry-check
-
-  sentry-update:
-    desc: Pin pkgs/sentry to the latest sentry CLI release and verify it runs
-    cmds:
-      - nix run .#sentry-update
-      - nix build --no-link .#checks.{{.SYSTEM}}.sentry
-    vars:
-      SYSTEM:
-        sh: nix eval --raw --impure --expr builtins.currentSystem
 
   changed:
     desc: Show what changed in flake.lock since the last commit

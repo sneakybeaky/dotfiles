@@ -81,8 +81,7 @@
       # An instantiated nixpkgs with unfree allowed. 'nixpkgs.config' from
       # modules/home-manager/nixpkgs.nix cannot apply to an already-built pkgs
       # set (only overlays can be appended after the fact), so the config has to
-      # be set here instead. pkgs/sentry is FSL-1.1, which nixpkgs treats as
-      # unfree, and would otherwise refuse to build.
+      # be set here instead.
       pkgsFor =
         system:
         import nixpkgs {
@@ -137,7 +136,6 @@
             program = "${sourceLockProgram}/bin/skills-sources-lock";
           };
         }
-        // mkUpdateApps "sentry" self.packages.${system}.sentry.updateScript
         # Moves the Claude Code plugins pinned in
         # registry/claude-plugins/sources.json to their branch heads.
         // mkUpdateApps "claude-plugins" (claudePluginsFor pkgs).updateScript
@@ -168,42 +166,12 @@
                 bash ${script}
                 touch "$out"
               '';
-
-          # Asserts that 'getVersion', run with the package on PATH and a
-          # writable HOME, prints the version the derivation pins. 'extraCheck'
-          # runs afterwards.
-          mkVersionCheck =
-            name:
-            {
-              package,
-              getVersion,
-              extraInputs ? [ ],
-              extraCheck ? "",
-            }:
-            pkgs.runCommand "${name}-version-test"
-              {
-                nativeBuildInputs = [ package ] ++ extraInputs;
-              }
-              ''
-                export HOME="$(mktemp -d)"
-                got="$(${getVersion})"
-                want="${package.version}"
-                if [ "$got" != "$want" ]; then
-                  echo "${name} has the wrong version" >&2
-                  echo "  want: $want" >&2
-                  echo "  got:  $got" >&2
-                  exit 1
-                fi
-                ${extraCheck}
-                touch "$out"
-              '';
         in
         {
           # Acceptance tests for the nono pack reconcile logic.
           nono-reconcile = mkScriptTest "nono-reconcile" "${./modules/home-manager/nono}/tests/reconcile_test.sh";
 
           # Acceptance tests for the pin updaters.
-          sentry-update = mkScriptTest "sentry-update" "${./pkgs/sentry}/tests/update_test.sh";
           claude-plugins-update = mkScriptTest "claude-plugins-update" "${./registry/claude-plugins}/tests/update_test.sh";
 
           # The tests above run update.sh straight from the source tree, so
@@ -214,16 +182,9 @@
             pkgs.runCommand "update-scripts-test" { nativeBuildInputs = [ pkgs.shellcheck ]; }
               ''
                 shellcheck --shell=bash ${./lib/update-lib.sh}
-                : ${self.packages.${system}.sentry.updateScript}
                 : ${(claudePluginsFor pkgs).updateScript}
                 touch "$out"
               '';
-
-          # The packaged sentry CLI must actually run on this system.
-          sentry = mkVersionCheck "sentry" {
-            package = self.packages.${system}.sentry;
-            getVersion = "sentry --version";
-          };
         }
       );
 

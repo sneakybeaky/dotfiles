@@ -28,8 +28,6 @@ in
     unstablePkgs.gh
     unstablePkgs.python315
     unstablePkgs.firecrawl-cli
-    # Sentry's TypeScript CLI, from pkgs/sentry (not in nixpkgs).
-    sentry
   ];
 
   programs = {
