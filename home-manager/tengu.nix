@@ -1,10 +1,6 @@
 # tengu: personal Intel (x86_64) Linux laptop home-manager configuration.
 # Shared config lives in ./common.nix.
-{
-  inputs,
-  pkgs,
-  ...
-}:
+{ ... }:
 {
   imports = [ ./personal.nix ];
 
