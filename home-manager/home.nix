@@ -17,8 +17,4 @@
     username = "jon";
     homeDirectory = "/Users/jon";
   };
-
-  home.packages = with pkgs; [
-    unstablePkgs.go-task
-  ];
 }

@@ -26,8 +26,4 @@
   # On Linux the Rex server runs as a systemd user service (on macOS the Rex
   # app runs it instead; see modules/home-manager/rex.nix).
   services.rex.enable = true;
-
-  home.packages = with pkgs; [
-    unstablePkgs.go-task
-  ];
 }
