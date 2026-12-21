@@ -31,6 +31,11 @@ in
       # commands are /msec:atdd-learn, /msec:atdd-build, /msec:atdd-review and
       # /msec:signin. Also registers the msec-mcp content server.
       claudePlugins.atdd
+
+      # Lisro's Comprehend (https://lisro.io/writing/comprehend-the-one-page/).
+      # Plugin name is "comprehend"; registers a skill that reads a repository
+      # and writes one anchored explanation of the system.
+      claudePlugins.comprehend
     ];
 
   };

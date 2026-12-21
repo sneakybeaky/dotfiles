@@ -5,5 +5,12 @@
     "branch": "main",
     "rev": "83e4dacca48555ab32b28542e2cfc913dc1df133",
     "hash": "sha256-4v6v6OW59Vln1FH91/JZQ5rHjgDyfZj9leTP39LV5d0="
+  },
+  "comprehend": {
+    "owner": "Lisrona",
+    "repo": "comprehend",
+    "branch": "main",
+    "rev": "09439b8e67313e4dc2faad36ae27306387d8c982",
+    "hash": "sha256-WG7NK16ZZIXIBaptbUU6Y3ixltwGUHvKHgehnT9ENiI="
   }
 }
